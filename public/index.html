@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meeting Assistant</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="shell bar-inner">
+      <a class="wordmark" href="/">Meeting Assistant</a>
+      <span id="session-state" class="status"><span class="state-dot"></span><span id="status-text">Ready</span></span>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="page-head">
+      <div><p class="context" id="context-label">Meeting Assistant</p><h1 id="page-title">New session</h1></div>
+      <div class="actions">
+        <button id="export" class="button secondary" hidden>Download transcript</button>
+        <button id="float-cues" class="button secondary" aria-pressed="false" hidden>Float cues</button>
+        <button id="stop" class="button secondary" hidden>End session</button>
+      </div>
+    </div>
+    <p id="notice" class="notice" role="status" hidden></p>
+    <section id="setup" aria-labelledby="page-title" class="setup">
+      <div class="setup-main panel">
+        <form id="start-form">
+          <div class="form-grid">
+            <label>Playbook<select id="profile"><option value="sales">Discovery call</option><option value="coaching-call">Coaching call</option><option value="general">General meeting</option><option value="program-coaching">Program coaching</option></select></label>
+            <label>Audio source<select id="mode"><option value="desktop">Computer audio and my mic</option><option value="room">Room or phone mic</option><option value="manual">Manual notes only</option></select></label>
+          </div>
+          <label>Meeting focus <span class="optional">optional</span><input id="goal" maxlength="1500" placeholder="What do you want help with?" aria-describedby="focus-help"></label>
+          <p class="help" id="focus-help">Add a link like [[folder/note]] to bring a specific Obsidian note into the session.</p>
+          <label class="check"><input id="retain" type="checkbox" checked> <span id="retain-label">Save the transcript and highlights in the vault</span></label>
+          <p class="help" id="capture-help">Choose the meeting tab or screen in the browser picker and enable audio sharing.</p>
+          <p class="help">Live mode sends audio and relevant vault excerpts to OpenAI. Start when everyone has agreed to AI capture.</p>
+          <div class="actions"><button id="start" class="button primary" type="submit">Start session</button><button id="demo" class="button secondary" type="button">Try a sample</button></div>
+        </form>
+      </div>
+      <aside class="setup-side panel">
+        <h2>Connection</h2>
+        <p id="connection" class="help">Checking for an OpenAI API key…</p>
+        <button id="change-key" class="text-button" type="button" hidden>Use a different key</button>
+        <form id="key-form">
+          <label>OpenAI API key<input id="api-key" type="password" autocomplete="off" placeholder="sk-…" spellcheck="false"></label>
+          <button class="button secondary" type="submit">Connect key</button>
+        </form>
+        <details id="hosted-data" hidden><summary>Obsidian context and saved transcripts</summary>
+          <p class="help" id="hosted-context-status"></p>
+          <form id="obsidian-form">
+            <label>Obsidian context export<input id="obsidian-file" type="file" accept=".json,application/json" required></label>
+            <button class="button secondary" type="submit">Update Obsidian context</button>
+          </form>
+          <h3>Saved transcripts</h3>
+          <ul id="saved-transcripts"></ul>
+        </details>
+      </aside>
+    </section>
+    <section id="workspace" class="workspace" hidden>
+      <div class="cue-column">
+        <div id="cue-home">
+          <div id="cue-tools">
+            <section class="cue panel" aria-labelledby="cue-label">
+              <div class="cue-top"><h2 id="cue-label">Live cue</h2><span id="cue-time"></span></div>
+              <p id="cue" aria-live="polite">Live coaching is off. You can still use Ask AI.</p>
+              <ul id="sources" aria-label="Sources"></ul>
+            </section>
+            <div class="actions quick" aria-label="Quick actions">
+              <button id="live-coaching" class="button secondary" type="button">Turn on coaching</button>
+              <button id="mark" class="button secondary" title="Save the latest transcribed line in Highlights">Mark that</button>
+            </div>
+            <section class="ask panel">
+              <h2>Ask AI</h2>
+              <form id="ask-form">
+                <label class="sr-only" for="question">Your question</label>
+                <input id="question" maxlength="1500" placeholder="Type a question">
+                <button class="button primary" type="submit">Get answer</button>
+                <button id="voice" class="button secondary" type="button" title="Use when you can speak privately">Dictate question</button>
+              </form>
+              <p id="ai-answer" role="status" hidden></p>
+              <ul id="ai-sources" aria-label="Answer sources"></ul>
+              <details id="ai-context" hidden><summary>Model and context reviewed</summary>
+                <p id="ai-model" class="help"></p>
+                <ul id="ai-reviewed" aria-label="Obsidian excerpts reviewed"></ul>
+              </details>
+            </section>
+          </div>
+          <p id="cues-floating" class="panel help" hidden>Cues and quick actions are in the floating window.</p>
+        </div>
+        <details id="manual-panel" class="panel"><summary>Add a line manually</summary>
+          <form id="note-form">
+            <label class="sr-only" for="note">What was said</label>
+            <textarea id="note" maxlength="4000" placeholder="What was said?"></textarea>
+            <button class="button secondary" type="submit">Add to transcript</button>
+          </form>
+        </details>
+      </div>
+      <div class="record-column">
+        <section class="transcript panel" aria-labelledby="transcript-heading">
+          <div class="record-head"><h2 id="transcript-heading">Transcript</h2><div id="audio-meter" hidden><label for="meter" id="meter-label">Audio</label><meter id="meter" min="0" max="1" value="0"></meter></div></div>
+          <ol id="transcript"></ol><p id="transcript-empty" class="help">The conversation will appear here as speech is transcribed.</p>
+        </section>
+        <section class="highlights panel" aria-labelledby="highlights-heading">
+          <div class="record-head"><h2 id="highlights-heading">Highlights</h2></div>
+          <ol id="highlights"></ol><p id="highlights-empty" class="help">Mark an exchange or let the AI flag advice worth revisiting.</p>
+        </section>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

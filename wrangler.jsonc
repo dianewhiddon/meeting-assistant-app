@@ -1,0 +1,32 @@
+{
+  "name": "meeting-assistant",
+  "main": "./worker.mjs",
+  "compatibility_date": "2026-11-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "meetings.example.com", "custom_domain": true },
+    { "pattern": "meeting-sync.example.com", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "vars": {
+    "APP_ORIGIN": "https://meetings.example.com",
+    "VAULT_SYNC_ORIGIN": "https://meeting-sync.example.com",
+    "ACCESS_ISSUER": "https://your-team.cloudflareaccess.com",
+    "ACCESS_AUDIENCE": "replace-with-your-access-application-audience",
+    "ACCESS_EMAIL": "owner@example.com",
+    "VAULT_REPOSITORY": "your-account/your-vault",
+    "VAULT_SYNC_WORKFLOW": "sync-notes.yml",
+    "VAULT_SYNC_AUDIENCE": "meeting-assistant-obsidian-sync"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "MEETINGS", "class_name": "HostedMeetings" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["HostedMeetings"] }],
+  "rules": [{ "type": "Text", "globs": ["**/discovery-close.md"], "fallthrough": true }]
+}
